@@ -26,16 +26,27 @@ function toEntity(row: GradeRow): Grade {
   return new Grade({ ...row, gradeValue: Number(row.gradeValue) });
 }
 
+// Las notas de actividades o sub-actividades con soft delete se conservan, pero no se exponen.
+type DeletableTarget = { deletedAt: unknown } | null;
+
+function isVisible(row: { activity: DeletableTarget; subActivity: DeletableTarget }): boolean {
+  return !row.activity?.deletedAt && !row.subActivity?.deletedAt;
+}
+
+function gradesWithTarget() {
+  return db.orm.public.Grade.include('activity').include('subActivity');
+}
+
 @Injectable()
 export class PrismaGradeRepository implements IGradeRepository {
   async findAllByEnrollmentId(enrollmentId: string): Promise<Grade[]> {
-    const rows = await db.orm.public.Grade.where({ enrollmentId }).all();
-    return rows.map(toEntity);
+    const rows = await gradesWithTarget().where({ enrollmentId }).all();
+    return rows.filter(isVisible).map(toEntity);
   }
 
   async findById(id: string): Promise<Grade | null> {
-    const row = await db.orm.public.Grade.first({ id });
-    return row ? toEntity(row) : null;
+    const row = await gradesWithTarget().where({ id }).first();
+    return row && isVisible(row) ? toEntity(row) : null;
   }
 
   async findByEnrollmentAndActivity(enrollmentId: string, activityId: string): Promise<Grade | null> {

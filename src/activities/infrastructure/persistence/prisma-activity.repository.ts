@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { TimestamptzString } from '@prisma/orm-postgres/target/codec-types';
 import { db } from '../../../../prisma/db.js';
 import { CreateActivityInput, IActivityRepository } from '../../domain/repositories/activity.repository.js';
 import { Activity } from '../../domain/entities/activity.entity.js';
@@ -22,12 +23,16 @@ export class PrismaActivityRepository implements IActivityRepository {
   async findAllByEvaluationId(evaluationId: string, subjectId?: string): Promise<Activity[]> {
     const rows = await db.orm.public.Activity.where(
       subjectId ? { evaluationId, subjectId } : { evaluationId },
-    ).all();
+    )
+      .where((activity) => activity.deletedAt.isNull())
+      .all();
     return rows.map(toEntity);
   }
 
   async findById(id: string): Promise<Activity | null> {
-    const row = await db.orm.public.Activity.first({ id });
+    const row = await db.orm.public.Activity.where({ id })
+      .where((activity) => activity.deletedAt.isNull())
+      .first();
     return row ? toEntity(row) : null;
   }
 
@@ -55,6 +60,13 @@ export class PrismaActivityRepository implements IActivityRepository {
   }
 
   async remove(id: string): Promise<void> {
-    await db.orm.public.Activity.where({ id }).delete();
+    // Soft delete: las notas siguen apuntando a la fila. Sus sub-actividades se marcan con ella.
+    const deletedAt = new Date().toISOString() as TimestamptzString<3>;
+    await db.transaction(async (tx) => {
+      await tx.orm.public.SubActivity.where({ activityId: id })
+        .where((subActivity) => subActivity.deletedAt.isNull())
+        .updateAll({ deletedAt });
+      await tx.orm.public.Activity.where({ id }).update({ deletedAt });
+    });
   }
 }

@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'a0a3a4e30a7192347f0db97f3301e454a38e47555db74024116d3489f987d4a5'>;
+  StorageHashBase<'e026920e3ba0e369764c2cdec46492cf282f124e4387498f45989210ffecbf56'>;
 export type ExecutionHash =
   ExecutionHashBase<'c6f9df4d3742b01b041609650bc5a644d1f7960e08f0fa88e8472f4d93b59060'>;
 export type ProfileHash =
@@ -256,6 +256,7 @@ export type FieldOutputTypes = {
       readonly name: CodecTypes['pg/text@1']['output'];
       readonly weight: CodecTypes['pg/float8@1']['output'];
       readonly description: CodecTypes['pg/text@1']['output'] | null;
+      readonly deletedAt: TimestamptzString<3> | null;
     };
     readonly Enrollment: {
       readonly id: CodecTypes['pg/uuid@1']['output'];
@@ -310,6 +311,7 @@ export type FieldOutputTypes = {
       readonly name: CodecTypes['pg/text@1']['output'];
       readonly weight: CodecTypes['pg/float8@1']['output'];
       readonly description: CodecTypes['pg/text@1']['output'] | null;
+      readonly deletedAt: TimestamptzString<3> | null;
     };
     readonly Subject: {
       readonly id: CodecTypes['pg/uuid@1']['output'];
@@ -341,6 +343,7 @@ export type FieldInputTypes = {
       readonly name: CodecTypes['pg/text@1']['input'];
       readonly weight: CodecTypes['pg/float8@1']['input'];
       readonly description: CodecTypes['pg/text@1']['input'] | null;
+      readonly deletedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
     };
     readonly Enrollment: {
       readonly id: CodecTypes['pg/uuid@1']['input'];
@@ -395,6 +398,7 @@ export type FieldInputTypes = {
       readonly name: CodecTypes['pg/text@1']['input'];
       readonly weight: CodecTypes['pg/float8@1']['input'];
       readonly description: CodecTypes['pg/text@1']['input'] | null;
+      readonly deletedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
     };
     readonly Subject: {
       readonly id: CodecTypes['pg/uuid@1']['input'];
@@ -420,6 +424,7 @@ export type StorageColumnTypes = {
       readonly yearName: CodecTypes['pg/text@1']['output'];
     };
     readonly activities: {
+      readonly deletedAt: TimestamptzString<3> | null;
       readonly description: CodecTypes['pg/text@1']['output'] | null;
       readonly evaluationId: CodecTypes['pg/uuid@1']['output'];
       readonly id: CodecTypes['pg/uuid@1']['output'];
@@ -476,6 +481,7 @@ export type StorageColumnTypes = {
     };
     readonly sub_activities: {
       readonly activityId: CodecTypes['pg/uuid@1']['output'];
+      readonly deletedAt: TimestamptzString<3> | null;
       readonly description: CodecTypes['pg/text@1']['output'] | null;
       readonly id: CodecTypes['pg/uuid@1']['output'];
       readonly name: CodecTypes['pg/text@1']['output'];
@@ -505,6 +511,7 @@ export type StorageColumnInputTypes = {
       readonly yearName: CodecTypes['pg/text@1']['input'];
     };
     readonly activities: {
+      readonly deletedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly description: CodecTypes['pg/text@1']['input'] | null;
       readonly evaluationId: CodecTypes['pg/uuid@1']['input'];
       readonly id: CodecTypes['pg/uuid@1']['input'];
@@ -561,6 +568,7 @@ export type StorageColumnInputTypes = {
     };
     readonly sub_activities: {
       readonly activityId: CodecTypes['pg/uuid@1']['input'];
+      readonly deletedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly description: CodecTypes['pg/text@1']['input'] | null;
       readonly id: CodecTypes['pg/uuid@1']['input'];
       readonly name: CodecTypes['pg/text@1']['input'];
@@ -673,6 +681,7 @@ export namespace Models {
     name: CodecTypes['pg/text@1']['output'];
     weight: CodecTypes['pg/float8@1']['output'];
     description: CodecTypes['pg/text@1']['output'] | null;
+    deletedAt: TimestamptzString<3> | null;
     evaluation: public_Evaluation;
     grades: public_Grade[];
     subActivities: public_SubActivity[];
@@ -685,6 +694,7 @@ export namespace Models {
     name: CodecTypes['pg/text@1']['output'];
     weight: CodecTypes['pg/float8@1']['output'];
     description: CodecTypes['pg/text@1']['output'] | null;
+    deletedAt: TimestamptzString<3> | null;
     activity: public_Activity;
     grades: public_Grade[];
     readonly [RelationKeys]?: 'activity' | 'grades';
@@ -827,12 +837,23 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
                 };
+                readonly deletedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [
-                { readonly columns: readonly ['evaluationId', 'subjectId', 'name'] },
-              ];
+              uniques: readonly [];
               indexes: readonly [
+                {
+                  readonly name: 'activities_name_alive_716cb1b3';
+                  readonly prefix: 'activities_name_alive';
+                  readonly columns: readonly ['evaluationId', 'subjectId', 'name'];
+                  readonly where: '("deletedAt" IS NULL)';
+                  readonly unique: true;
+                },
                 {
                   readonly name: 'activities_evaluationId_subjectId_idx_6798d1b8';
                   readonly prefix: 'activities_evaluationId_subjectId_idx';
@@ -1354,10 +1375,23 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
                 };
+                readonly deletedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['activityId', 'name'] }];
+              uniques: readonly [];
               indexes: readonly [
+                {
+                  readonly name: 'sub_activities_name_alive_bf6f2164';
+                  readonly prefix: 'sub_activities_name_alive';
+                  readonly columns: readonly ['activityId', 'name'];
+                  readonly where: '("deletedAt" IS NULL)';
+                  readonly unique: true;
+                },
                 {
                   readonly name: 'sub_activities_activityId_idx_bf2a659e';
                   readonly prefix: 'sub_activities_activityId_idx';
@@ -1593,6 +1627,14 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly deletedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
             };
             readonly relations: {
               readonly evaluation: {
@@ -1652,6 +1694,7 @@ type ContractBase = Omit<
                 readonly name: { readonly column: 'name' };
                 readonly weight: { readonly column: 'weight' };
                 readonly description: { readonly column: 'description' };
+                readonly deletedAt: { readonly column: 'deletedAt' };
               };
             };
           };
@@ -2107,6 +2150,14 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly deletedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
             };
             readonly relations: {
               readonly activity: {
@@ -2142,6 +2193,7 @@ type ContractBase = Omit<
                 readonly name: { readonly column: 'name' };
                 readonly weight: { readonly column: 'weight' };
                 readonly description: { readonly column: 'description' };
+                readonly deletedAt: { readonly column: 'deletedAt' };
               };
             };
           };

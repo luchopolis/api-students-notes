@@ -145,6 +145,13 @@ Teacher 1──N AcademicYear 1──N Period 1──N Evaluation 1──N Activ
 
 ---
 
+### Borrado de actividades (soft delete):
+- `Activity` y `SubActivity` tienen `deletedAt` (`TimestamptzString(3)`, opcional). `DELETE` las marca (una actividad arrastra sus sub-actividades) y las notas se conservan.
+- Sus repositorios filtran `deletedAt IS NULL`; cualquier consulta nueva sobre estas tablas debe hacer lo mismo.
+- La unicidad de nombre es un índice único parcial (solo filas sin `deletedAt`), en lugar de los `UNIQUE` citados arriba.
+
+---
+
 ## 4. Lógica de Negocio Implementable
 
 ### Cálculo de Nota de Actividad (solo si tiene sub-actividades):

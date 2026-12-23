@@ -140,13 +140,14 @@ model Activity {
   name         String
   weight       Float      @default(100.0)
   description  String?
+  deletedAt    TimestamptzString(3)? // soft delete
 
   evaluation   Evaluation   @relation(fields: [evaluationId], references: [id])
   subject      Subject      @relation(fields: [subjectId], references: [id])
   subActivities SubActivity[]
   grades       Grade[]
 
-  @@unique([evaluationId, subjectId, name])
+  @@index([evaluationId, subjectId, name], unique: true, where: "(\"deletedAt\" IS NULL)", name: "activities_name_alive")
   @@index([evaluationId, subjectId])
   @@map("activities")
 }
@@ -157,11 +158,12 @@ model SubActivity {
   name        String
   weight      Float
   description String?
+  deletedAt   TimestamptzString(3)? // soft delete
 
   activity    Activity @relation(fields: [activityId], references: [id])
   grades      Grade[]
 
-  @@unique([activityId, name])
+  @@index([activityId, name], unique: true, where: "(\"deletedAt\" IS NULL)", name: "sub_activities_name_alive")
   @@index([activityId])
   @@map("sub_activities")
 }

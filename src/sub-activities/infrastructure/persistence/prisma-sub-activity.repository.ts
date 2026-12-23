@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { TimestamptzString } from '@prisma/orm-postgres/target/codec-types';
 import { db } from '../../../../prisma/db.js';
 import {
   CreateSubActivityInput,
@@ -22,12 +23,16 @@ function toEntity(row: SubActivityRow): SubActivity {
 @Injectable()
 export class PrismaSubActivityRepository implements ISubActivityRepository {
   async findAllByActivityId(activityId: string): Promise<SubActivity[]> {
-    const rows = await db.orm.public.SubActivity.where({ activityId }).all();
+    const rows = await db.orm.public.SubActivity.where({ activityId })
+      .where((subActivity) => subActivity.deletedAt.isNull())
+      .all();
     return rows.map(toEntity);
   }
 
   async findById(id: string): Promise<SubActivity | null> {
-    const row = await db.orm.public.SubActivity.first({ id });
+    const row = await db.orm.public.SubActivity.where({ id })
+      .where((subActivity) => subActivity.deletedAt.isNull())
+      .first();
     return row ? toEntity(row) : null;
   }
 
@@ -54,6 +59,8 @@ export class PrismaSubActivityRepository implements ISubActivityRepository {
   }
 
   async remove(id: string): Promise<void> {
-    await db.orm.public.SubActivity.where({ id }).delete();
+    await db.orm.public.SubActivity.where({ id }).update({
+      deletedAt: new Date().toISOString() as TimestamptzString<3>,
+    });
   }
 }
