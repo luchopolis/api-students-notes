@@ -3,9 +3,9 @@ import { GRADE_STATUSES, type GradeStatus } from '../../domain/entities/grade.en
 
 export class UpdateGradeDto {
   @IsOptional()
-  @IsNumber()
-  @Min(0)
-  @Max(10)
+  @IsNumber({}, { message: 'La nota debe ser un número' })
+  @Min(0, { message: 'La nota no puede ser menor que 0' })
+  @Max(10, { message: 'La nota no puede ser mayor que 10' })
   readonly gradeValue?: number;
 
   @IsOptional()
