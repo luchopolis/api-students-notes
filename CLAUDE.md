@@ -64,7 +64,7 @@ aplicación de gestión de notas escolares para un MVP/PoC. El sistema será uti
   - UNIQUE(`evaluationId`, `name`)
   - Una evaluación puede tener múltiples activities, y sus `weight` deben sumar 100%
 - Una `Activity` se puede calificar de dos formas, mutuamente excluyentes (ver `SubActivity` y `Grade` abajo): directo con un `Grade`, o —si el docente la desglosa— calculada a partir de sus `SubActivity`.
-- Implementado en `src/activities`. La suma de pesos se valida de forma perezosa al calcular notas (ver `src/grades`), no en cada `POST`/`PATCH` de actividad, porque se arman incrementalmente.
+- Implementado en `src/activities`. `POST`/`PATCH` de actividades y sub-actividades rechazan (400) un peso que haga pasar la suma de 100 (`src/shared/weight-limit.util.ts`); que sume exactamente 100 se exige recién al calcular notas, porque se arman incrementalmente.
 
 ### SubActivity (`sub_activities`)
 - Desglose **opcional** de una `Activity` en partes calificables por separado (ej. "Proyecto" → "Diseño" + "Código" + "Presentación"). Un solo nivel, no se anida más.

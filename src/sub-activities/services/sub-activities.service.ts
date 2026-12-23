@@ -6,6 +6,7 @@ import { CreateSubActivityDto } from '../application/dtos/create-sub-activity.dt
 import { UpdateSubActivityDto } from '../application/dtos/update-sub-activity.dto.js';
 import { ACTIVITY_REPOSITORY } from '../../activities/domain/repositories/activity.repository.js';
 import type { IActivityRepository } from '../../activities/domain/repositories/activity.repository.js';
+import { assertWeightFits } from '../../shared/weight-limit.util.js';
 import { rethrowAsHttpException } from '../../shared/prisma-error.util.js';
 
 @Injectable()
@@ -32,6 +33,8 @@ export class SubActivitiesService {
     if (!activity) {
       throw new NotFoundException(`Activity ${activityId} not found`);
     }
+    const siblings = await this.repository.findAllByActivityId(activityId);
+    assertWeightFits(siblings.map((sibling) => sibling.weight), data.weight);
     try {
       return await this.repository.create({ activityId, ...data });
     } catch (err) {
@@ -40,7 +43,15 @@ export class SubActivitiesService {
   }
 
   async update(id: string, data: UpdateSubActivityDto): Promise<SubActivity> {
-    await this.findOne(id);
+    const current = await this.findOne(id);
+    if (data.weight !== undefined) {
+      const siblings = await this.repository.findAllByActivityId(current.activityId);
+      assertWeightFits(
+        siblings.filter((sibling) => sibling.id !== id).map((sibling) => sibling.weight),
+        data.weight,
+        current.weight,
+      );
+    }
     try {
       const updated = await this.repository.update(id, data);
       if (!updated) {

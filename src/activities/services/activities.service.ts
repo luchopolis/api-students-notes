@@ -6,6 +6,7 @@ import { CreateActivityDto } from '../application/dtos/create-activity.dto.js';
 import { UpdateActivityDto } from '../application/dtos/update-activity.dto.js';
 import { EVALUATION_REPOSITORY } from '../../evaluations/domain/repositories/evaluation.repository.js';
 import type { IEvaluationRepository } from '../../evaluations/domain/repositories/evaluation.repository.js';
+import { assertWeightFits } from '../../shared/weight-limit.util.js';
 import { rethrowAsHttpException } from '../../shared/prisma-error.util.js';
 
 @Injectable()
@@ -32,6 +33,8 @@ export class ActivitiesService {
     if (!evaluation) {
       throw new NotFoundException(`Evaluation ${evaluationId} not found`);
     }
+    const siblings = await this.repository.findAllByEvaluationId(evaluationId, data.subjectId);
+    assertWeightFits(siblings.map((sibling) => sibling.weight), data.weight);
     try {
       return await this.repository.create({ evaluationId, ...data });
     } catch (err) {
@@ -40,7 +43,15 @@ export class ActivitiesService {
   }
 
   async update(id: string, data: UpdateActivityDto): Promise<Activity> {
-    await this.findOne(id);
+    const current = await this.findOne(id);
+    if (data.weight !== undefined) {
+      const siblings = await this.repository.findAllByEvaluationId(current.evaluationId, current.subjectId);
+      assertWeightFits(
+        siblings.filter((sibling) => sibling.id !== id).map((sibling) => sibling.weight),
+        data.weight,
+        current.weight,
+      );
+    }
     try {
       const updated = await this.repository.update(id, data);
       if (!updated) {
